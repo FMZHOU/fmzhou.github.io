@@ -1,0 +1,35 @@
+name: Blog CI
+
+on:
+  push:
+    branches: [dev, 'feature/**', 'fix/**']
+  pull_request:
+    branches: [main, dev]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: VitePress build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-audit --no-fund
+      - run: npm run docs:build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: blog-preview
+          path: docs/.vitepress/dist
+          retention-days: 7
